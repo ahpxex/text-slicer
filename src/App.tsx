@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import JSZip from 'jszip'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Slider } from '@/components/ui/slider'
@@ -207,26 +208,24 @@ function App() {
     })
   }, [pages, renderCanvas])
 
-  const downloadAll = () => {
-    pages.forEach((_, index) => {
-      const canvas = canvasRefs.current.get(index)
-      if (!canvas) return
+  const downloadZip = async () => {
+    const zip = new JSZip()
 
-      const link = document.createElement('a')
-      link.download = `text-slicer-${index + 1}-${Date.now()}.png`
-      link.href = canvas.toDataURL('image/png')
-      link.click()
-    })
-  }
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = canvasRefs.current.get(i)
+      if (!canvas) continue
 
-  const downloadSingle = (index: number) => {
-    const canvas = canvasRefs.current.get(index)
-    if (!canvas) return
+      const dataUrl = canvas.toDataURL('image/png')
+      const base64 = dataUrl.split(',')[1]
+      zip.file(`${String(i + 1).padStart(2, '0')}.png`, base64, { base64: true })
+    }
 
+    const blob = await zip.generateAsync({ type: 'blob' })
     const link = document.createElement('a')
-    link.download = `text-slicer-${index + 1}-${Date.now()}.png`
-    link.href = canvas.toDataURL('image/png')
+    link.download = `text-slicer-${Date.now()}.zip`
+    link.href = URL.createObjectURL(blob)
     link.click()
+    URL.revokeObjectURL(link.href)
   }
 
   return (
@@ -358,8 +357,8 @@ function App() {
               </div>
 
               <div className="pt-3 border-t">
-                <Button onClick={downloadAll} className="w-full" size="sm">
-                  Download All ({pages.length})
+                <Button onClick={downloadZip} className="w-full" size="sm">
+                  Download ZIP ({pages.length})
                 </Button>
               </div>
             </div>
@@ -372,16 +371,8 @@ function App() {
             <div className="p-4 space-y-4">
               {pages.map((_, index) => (
                 <Card key={index} className="overflow-hidden">
-                  <div className="px-3 py-2 border-b bg-card flex items-center justify-between">
-                    <span className="text-xs font-medium">Page {index + 1} of {pages.length}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 text-xs"
-                      onClick={() => downloadSingle(index)}
-                    >
-                      Download
-                    </Button>
+                  <div className="px-3 py-2 border-b bg-card">
+                    <span className="text-xs font-medium">{String(index + 1).padStart(2, '0')}</span>
                   </div>
                   <div className="p-3 flex justify-center bg-muted/50">
                     <canvas
