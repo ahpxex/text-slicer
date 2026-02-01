@@ -12,10 +12,14 @@ interface CanvasSize {
   label: string
 }
 
+type BackgroundType =
+  | { type: 'solid'; color: string }
+  | { type: 'noise'; color: string; bgColor: string; intensity?: number }
+
 interface StylePreset {
   name: string
   textColor: string
-  bgColor: string
+  background: BackgroundType
   fontSize: number
   preview: { bg: string; text: string }
 }
@@ -29,16 +33,25 @@ const CANVAS_SIZES: CanvasSize[] = [
 ]
 
 const STYLE_PRESETS: StylePreset[] = [
-  { name: 'Classic', textColor: '#000000', bgColor: '#ffffff', fontSize: 48, preview: { bg: '#ffffff', text: '#000000' } },
-  { name: 'Dark', textColor: '#ffffff', bgColor: '#1a1a1a', fontSize: 48, preview: { bg: '#1a1a1a', text: '#ffffff' } },
-  { name: 'Ocean', textColor: '#ffffff', bgColor: '#0077b6', fontSize: 48, preview: { bg: '#0077b6', text: '#ffffff' } },
-  { name: 'Forest', textColor: '#ffffff', bgColor: '#2d6a4f', fontSize: 48, preview: { bg: '#2d6a4f', text: '#ffffff' } },
-  { name: 'Sunset', textColor: '#ffffff', bgColor: '#e85d04', fontSize: 48, preview: { bg: '#e85d04', text: '#ffffff' } },
-  { name: 'Lavender', textColor: '#4a4a4a', bgColor: '#e6e6fa', fontSize: 48, preview: { bg: '#e6e6fa', text: '#4a4a4a' } },
-  { name: 'Coral', textColor: '#ffffff', bgColor: '#ff6b6b', fontSize: 48, preview: { bg: '#ff6b6b', text: '#ffffff' } },
-  { name: 'Midnight', textColor: '#e0e0e0', bgColor: '#2c3e50', fontSize: 48, preview: { bg: '#2c3e50', text: '#e0e0e0' } },
-  { name: 'Cream', textColor: '#5c4033', bgColor: '#fdf5e6', fontSize: 48, preview: { bg: '#fdf5e6', text: '#5c4033' } },
-  { name: 'Mint', textColor: '#1a1a1a', bgColor: '#98d8c8', fontSize: 48, preview: { bg: '#98d8c8', text: '#1a1a1a' } },
+  // Clean
+  { name: 'White', textColor: '#1a1a1a', background: { type: 'solid', color: '#ffffff' }, fontSize: 48, preview: { bg: '#ffffff', text: '#1a1a1a' } },
+  { name: 'Black', textColor: '#f5f5f5', background: { type: 'solid', color: '#0a0a0a' }, fontSize: 48, preview: { bg: '#0a0a0a', text: '#f5f5f5' } },
+  { name: 'Ivory', textColor: '#3d3d3d', background: { type: 'solid', color: '#fffff0' }, fontSize: 48, preview: { bg: '#fffff0', text: '#3d3d3d' } },
+  { name: 'Charcoal', textColor: '#e8e8e8', background: { type: 'solid', color: '#2b2b2b' }, fontSize: 48, preview: { bg: '#2b2b2b', text: '#e8e8e8' } },
+
+  // Warm
+  { name: 'Linen', textColor: '#4a4036', background: { type: 'solid', color: '#faf0e6' }, fontSize: 48, preview: { bg: '#faf0e6', text: '#4a4036' } },
+  { name: 'Sand', textColor: '#3d3630', background: { type: 'solid', color: '#f5f0eb' }, fontSize: 48, preview: { bg: '#f5f0eb', text: '#3d3630' } },
+  { name: 'Espresso', textColor: '#f0ebe6', background: { type: 'solid', color: '#3c2f2f' }, fontSize: 48, preview: { bg: '#3c2f2f', text: '#f0ebe6' } },
+
+  // Cool
+  { name: 'Slate', textColor: '#e6e9ed', background: { type: 'solid', color: '#3d4f5f' }, fontSize: 48, preview: { bg: '#3d4f5f', text: '#e6e9ed' } },
+  { name: 'Stone', textColor: '#2d2d2d', background: { type: 'solid', color: '#e8e4e1' }, fontSize: 48, preview: { bg: '#e8e4e1', text: '#2d2d2d' } },
+  { name: 'Ink', textColor: '#d4d8dc', background: { type: 'solid', color: '#1e2832' }, fontSize: 48, preview: { bg: '#1e2832', text: '#d4d8dc' } },
+
+  // Textured
+  { name: 'Paper', textColor: '#2d2a26', background: { type: 'noise', color: '#c8c0b4', bgColor: '#f8f4ef', intensity: 0.04 }, fontSize: 48, preview: { bg: '#f8f4ef', text: '#2d2a26' } },
+  { name: 'Parchment', textColor: '#3a3530', background: { type: 'noise', color: '#d4c8b8', bgColor: '#f5efe5', intensity: 0.05 }, fontSize: 48, preview: { bg: '#f5efe5', text: '#3a3530' } },
 ]
 
 function App() {
@@ -48,7 +61,7 @@ function App() {
   const [fontSize, setFontSize] = useState(48)
   const [lineHeight, setLineHeight] = useState(1.4)
   const [textColor, setTextColor] = useState('#000000')
-  const [bgColor, setBgColor] = useState('#ffffff')
+  const [background, setBackground] = useState<BackgroundType>({ type: 'solid', color: '#ffffff' })
   const [textAlign, setTextAlign] = useState<'left' | 'center' | 'right'>('center')
   const [padding, setPadding] = useState(60)
 
@@ -65,7 +78,7 @@ function App() {
     const preset = STYLE_PRESETS[index]
     setSelectedPreset(index)
     setTextColor(preset.textColor)
-    setBgColor(preset.bgColor)
+    setBackground(preset.background)
     setFontSize(preset.fontSize)
   }
 
@@ -126,6 +139,33 @@ function App() {
     return pagesList.length > 0 ? pagesList : [[]]
   }, [text, maxWidth, maxLinesPerPage, wrapTextToLines])
 
+  const renderBackground = useCallback((ctx: CanvasRenderingContext2D, width: number, height: number, bg: BackgroundType) => {
+    if (bg.type === 'solid') {
+      ctx.fillStyle = bg.color
+      ctx.fillRect(0, 0, width, height)
+    } else if (bg.type === 'noise') {
+      ctx.fillStyle = bg.bgColor
+      ctx.fillRect(0, 0, width, height)
+      const imageData = ctx.getImageData(0, 0, width, height)
+      const data = imageData.data
+      const intensity = bg.intensity || 0.05
+      const noiseColor = bg.color
+      const r = parseInt(noiseColor.slice(1, 3), 16)
+      const g = parseInt(noiseColor.slice(3, 5), 16)
+      const b = parseInt(noiseColor.slice(5, 7), 16)
+
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.random() < intensity) {
+          const blend = Math.random() * 0.4
+          data[i] = data[i] * (1 - blend) + r * blend
+          data[i + 1] = data[i + 1] * (1 - blend) + g * blend
+          data[i + 2] = data[i + 2] * (1 - blend) + b * blend
+        }
+      }
+      ctx.putImageData(imageData, 0, 0)
+    }
+  }, [])
+
   const renderCanvas = useCallback((pageIndex: number, lines: string[]) => {
     const canvas = canvasRefs.current.get(pageIndex)
     if (!canvas) return
@@ -136,8 +176,7 @@ function App() {
     canvas.width = size.width
     canvas.height = size.height
 
-    ctx.fillStyle = bgColor
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    renderBackground(ctx, canvas.width, canvas.height, background)
 
     ctx.fillStyle = textColor
     ctx.font = `${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
@@ -160,7 +199,7 @@ function App() {
       ctx.fillText(line, x, y)
       y += lineHeightPx
     })
-  }, [size, fontSize, lineHeightPx, textColor, bgColor, textAlign, padding])
+  }, [size, fontSize, lineHeightPx, textColor, background, textAlign, padding, renderBackground])
 
   useEffect(() => {
     pages.forEach((pageLines, index) => {
@@ -219,7 +258,7 @@ function App() {
 
               <div className="space-y-2">
                 <Label className="text-xs">Style Presets</Label>
-                <div className="grid grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-6 gap-1.5">
                   {STYLE_PRESETS.map((preset, index) => (
                     <button
                       key={index}
@@ -292,25 +331,14 @@ function App() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Text Color</Label>
-                  <input
-                    type="color"
-                    value={textColor}
-                    onChange={(e) => setTextColor(e.target.value)}
-                    className="w-full h-8 rounded-md border cursor-pointer"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Background</Label>
-                  <input
-                    type="color"
-                    value={bgColor}
-                    onChange={(e) => setBgColor(e.target.value)}
-                    className="w-full h-8 rounded-md border cursor-pointer"
-                  />
-                </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Text Color</Label>
+                <input
+                  type="color"
+                  value={textColor}
+                  onChange={(e) => setTextColor(e.target.value)}
+                  className="w-full h-8 rounded-md border cursor-pointer"
+                />
               </div>
 
               <div className="space-y-2">
