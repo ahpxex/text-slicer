@@ -12,6 +12,14 @@ interface CanvasSize {
   label: string
 }
 
+interface StylePreset {
+  name: string
+  textColor: string
+  bgColor: string
+  fontSize: number
+  preview: { bg: string; text: string }
+}
+
 const CANVAS_SIZES: CanvasSize[] = [
   { width: 1080, height: 1080, label: 'Instagram Square' },
   { width: 1080, height: 1350, label: 'Instagram Portrait' },
@@ -20,9 +28,23 @@ const CANVAS_SIZES: CanvasSize[] = [
   { width: 1080, height: 1920, label: 'Instagram Story' },
 ]
 
+const STYLE_PRESETS: StylePreset[] = [
+  { name: 'Classic', textColor: '#000000', bgColor: '#ffffff', fontSize: 48, preview: { bg: '#ffffff', text: '#000000' } },
+  { name: 'Dark', textColor: '#ffffff', bgColor: '#1a1a1a', fontSize: 48, preview: { bg: '#1a1a1a', text: '#ffffff' } },
+  { name: 'Ocean', textColor: '#ffffff', bgColor: '#0077b6', fontSize: 48, preview: { bg: '#0077b6', text: '#ffffff' } },
+  { name: 'Forest', textColor: '#ffffff', bgColor: '#2d6a4f', fontSize: 48, preview: { bg: '#2d6a4f', text: '#ffffff' } },
+  { name: 'Sunset', textColor: '#ffffff', bgColor: '#e85d04', fontSize: 48, preview: { bg: '#e85d04', text: '#ffffff' } },
+  { name: 'Lavender', textColor: '#4a4a4a', bgColor: '#e6e6fa', fontSize: 48, preview: { bg: '#e6e6fa', text: '#4a4a4a' } },
+  { name: 'Coral', textColor: '#ffffff', bgColor: '#ff6b6b', fontSize: 48, preview: { bg: '#ff6b6b', text: '#ffffff' } },
+  { name: 'Midnight', textColor: '#e0e0e0', bgColor: '#2c3e50', fontSize: 48, preview: { bg: '#2c3e50', text: '#e0e0e0' } },
+  { name: 'Cream', textColor: '#5c4033', bgColor: '#fdf5e6', fontSize: 48, preview: { bg: '#fdf5e6', text: '#5c4033' } },
+  { name: 'Mint', textColor: '#1a1a1a', bgColor: '#98d8c8', fontSize: 48, preview: { bg: '#98d8c8', text: '#1a1a1a' } },
+]
+
 function App() {
   const [text, setText] = useState('Enter your long text here. It will automatically be split into multiple cards based on how much content fits on each canvas. Try typing a longer paragraph to see how it works!')
   const [selectedSize, setSelectedSize] = useState(0)
+  const [selectedPreset, setSelectedPreset] = useState(0)
   const [fontSize, setFontSize] = useState(48)
   const [lineHeight, setLineHeight] = useState(1.4)
   const [textColor, setTextColor] = useState('#000000')
@@ -38,6 +60,14 @@ function App() {
   const maxHeight = size.height - (padding * 2)
   const lineHeightPx = fontSize * lineHeight
   const maxLinesPerPage = Math.floor(maxHeight / lineHeightPx)
+
+  const applyPreset = (index: number) => {
+    const preset = STYLE_PRESETS[index]
+    setSelectedPreset(index)
+    setTextColor(preset.textColor)
+    setBgColor(preset.bgColor)
+    setFontSize(preset.fontSize)
+  }
 
   const wrapTextToLines = useCallback((
     ctx: CanvasRenderingContext2D,
@@ -169,10 +199,10 @@ function App() {
         <p className="text-xs text-muted-foreground">Create text graphics for social media</p>
       </header>
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-h-0">
         {/* Left Panel - Controls */}
-        <div className="w-80 flex-shrink-0 border-r flex flex-col overflow-hidden">
-          <ScrollArea className="flex-1">
+        <div className="w-80 flex-shrink-0 border-r flex flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
               <div className="space-y-2">
                 <Label>Your Text</Label>
@@ -180,7 +210,7 @@ function App() {
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="Enter your text here..."
-                  className="min-h-40 resize-none text-sm"
+                  className="min-h-32 resize-none text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
                   {pages.length} card{pages.length !== 1 ? 's' : ''} will be generated
@@ -188,8 +218,34 @@ function App() {
               </div>
 
               <div className="space-y-2">
+                <Label className="text-xs">Style Presets</Label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {STYLE_PRESETS.map((preset, index) => (
+                    <button
+                      key={index}
+                      onClick={() => applyPreset(index)}
+                      className={`relative h-8 rounded-md border-2 transition-all ${
+                        selectedPreset === index
+                          ? 'border-primary ring-1 ring-primary'
+                          : 'border-transparent hover:border-muted-foreground/30'
+                      }`}
+                      style={{ backgroundColor: preset.preview.bg }}
+                      title={preset.name}
+                    >
+                      <span
+                        className="absolute inset-0 flex items-center justify-center text-[10px] font-medium"
+                        style={{ color: preset.preview.text }}
+                      >
+                        Aa
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <Label className="text-xs">Canvas Size</Label>
-                <div className="space-y-1">
+                <div className="grid grid-cols-1 gap-1">
                   {CANVAS_SIZES.map((s, index) => (
                     <Button
                       key={index}
@@ -279,11 +335,11 @@ function App() {
                 </Button>
               </div>
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
         {/* Right Panel - Preview */}
-        <div className="flex-1 overflow-hidden bg-muted/30">
+        <div className="flex-1 min-h-0 bg-muted/30">
           <ScrollArea className="h-full">
             <div className="p-4 space-y-4">
               {pages.map((_, index) => (
